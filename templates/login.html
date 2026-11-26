@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar sesión · Pedidos por encargo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='pedidos.css') }}">
+</head>
+<body>
+    <main class="login-layout">
+        <header class="page-header"><h1>Pedidos por encargo</h1></header>
+        <section class="card" aria-labelledby="login-titulo">
+            <h2 id="login-titulo">Iniciar sesión</h2>
+            {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+            <form class="login-form" method="post" action="{{ url_for('login') }}">
+                <input type="hidden" name="csrf" value="{{ token_formulario() }}">
+                <label>Usuario
+                    <input name="usuario" value="{{ nombre|default('') }}" maxlength="40" autocomplete="username" required>
+                </label>
+                <label>Contraseña
+                    <input type="password" name="clave" maxlength="128" autocomplete="current-password" required>
+                </label>
+                <button type="submit">Entrar</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

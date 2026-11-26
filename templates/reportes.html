@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reportes · Pedidos por encargo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='pedidos.css') }}">
+</head>
+<body>
+    <main>
+        <header class="page-header">
+            <h1>Reportes</h1>
+            {% include "navegacion.html" %}
+        </header>
+
+        <section class="card" aria-labelledby="titulo-ganancias">
+            <div class="list-header">
+                <h2 id="titulo-ganancias">Ganancias de pedidos entregados</h2>
+                <a class="secondary" href="{{ url_for('descargar_reporte', tipo='ganancias') }}">Descargar ganancias en CSV</a>
+            </div>
+            <dl class="totales">
+                <div><dt>Ventas</dt><dd>$ {{ totales.ventas|pesos }} COP</dd></div>
+                <div><dt>Costo</dt><dd>$ {{ totales.costo|pesos }} COP</dd></div>
+                <div><dt>Ganancia bruta</dt><dd>$ {{ totales.ganancia|pesos }} COP</dd></div>
+            </dl>
+            {% if totales.sin_precios %}
+                <p class="alert">{{ totales.sin_precios|pesos }} unidad(es) entregada(s) quedaron fuera de los totales. Completa sus precios en Pedidos para incluirlas.</p>
+            {% endif %}
+            {% if ganancias %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Ganancias por producto">
+                <table>
+                    <thead><tr>
+                        <th scope="col">Producto</th>
+                        <th scope="col">Unidades con precios</th>
+                        <th scope="col">Unidades sin precios</th>
+                        <th scope="col">Ventas (COP)</th>
+                        <th scope="col">Costo (COP)</th>
+                        <th scope="col">Ganancia (COP)</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for fila in ganancias %}
+                        <tr>
+                            <td class="article">{{ fila.articulo }}</td>
+                            <td>{{ fila.reportadas|pesos }}</td>
+                            <td>{{ fila.sin_precios|pesos }}</td>
+                            <td>{{ fila.ventas|pesos }}</td>
+                            <td>{{ fila.costo|pesos }}</td>
+                            <td>{{ fila.ganancia|pesos }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p class="empty">Todavía no hay pedidos entregados.</p>{% endif %}
+        </section>
+
+        <section class="card" aria-labelledby="titulo-productos">
+            <div class="list-header">
+                <h2 id="titulo-productos">Productos por estado</h2>
+                <a class="secondary" href="{{ url_for('descargar_reporte', tipo='productos') }}">Descargar productos en CSV</a>
+            </div>
+            {% if productos %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Unidades por producto">
+                <table class="tabla-productos">
+                    <thead><tr>
+                        <th scope="col">Producto</th>
+                        <th scope="col">Unidades pendientes</th>
+                        <th scope="col">Unidades entregadas</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for fila in productos %}
+                        <tr>
+                            <td class="article">{{ fila.articulo }}</td>
+                            <td>{{ fila.pendientes|pesos }}</td>
+                            <td>{{ fila.entregadas|pesos }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p class="empty">Todavía no hay productos registrados en pedidos.</p>{% endif %}
+        </section>
+    </main>
+</body>
+</html>

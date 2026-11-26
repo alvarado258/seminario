@@ -1,0 +1,91 @@
+import secrets
+import sqlite3
+from contextlib import closing
+
+import click
+from flask import abort, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
+
+
+def configurar_acceso(app, conectar):
+    with closing(conectar()) as conexion, conexion:
+        conexion.execute("""
+            CREATE TABLE IF NOT EXISTS usuarios (
+                id INTEGER PRIMARY KEY,
+                nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                clave_hash TEXT NOT NULL
+            )
+        """)
+
+    @app.cli.command("crear-usuario")
+    @click.option("--usuario", prompt="Usuario")
+    @click.password_option("--clave", prompt="Contraseña")
+    def crear_usuario(usuario, clave):
+        usuario = usuario.strip()
+        if not 1 <= len(usuario) <= 40:
+            raise click.ClickException("El usuario debe tener entre 1 y 40 caracteres.")
+        if not 10 <= len(clave) <= 128:
+            raise click.ClickException("Usa una contraseña de 10 a 128 caracteres.")
+
+        clave_hash = generate_password_hash(clave)
+        try:
+            with closing(conectar()) as conexion, conexion:
+                conexion.execute(
+                    "INSERT INTO usuarios (nombre, clave_hash) VALUES (?, ?)",
+                    (usuario, clave_hash),
+                )
+        except sqlite3.IntegrityError:
+            raise click.ClickException("Ese usuario ya existe.") from None
+        click.echo(f"Usuario creado: {usuario}")
+
+    @app.context_processor
+    def datos_sesion():
+        return {"token_formulario": token_formulario}
+
+    def token_formulario():
+        if "csrf" not in session:
+            session["csrf"] = secrets.token_urlsafe(32)
+        return session["csrf"]
+
+    @app.before_request
+    def verificar_acceso():
+        if request.endpoint not in (None, "static", "login") and "usuario_id" not in session:
+            return redirect(url_for("login"), code=303)
+
+        if request.method == "POST":
+            esperado = session.get("csrf")
+            recibido = request.form.get("csrf", "").encode()
+            if esperado is None or not secrets.compare_digest(esperado.encode(), recibido):
+                abort(400, "El formulario caducó. Recarga la página y vuelve a intentarlo.")
+
+    @app.after_request
+    def evitar_cache(respuesta):
+        if request.endpoint != "static":
+            respuesta.headers["Cache-Control"] = "no-store"
+        return respuesta
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if "usuario_id" in session:
+            return redirect(url_for("inicio"), code=303)
+        if request.method == "GET":
+            return render_template("login.html")
+
+        nombre = request.form.get("usuario", "").strip()
+        clave = request.form.get("clave", "")
+        with closing(conectar()) as conexion:
+            usuario = conexion.execute(
+                "SELECT id, clave_hash FROM usuarios WHERE nombre = ?", (nombre,)
+            ).fetchone()
+
+        if usuario is None or len(clave) > 128 or not check_password_hash(usuario["clave_hash"], clave):
+            return render_template("login.html", error="Usuario o contraseña incorrectos.", nombre=nombre), 401
+
+        session.clear()
+        session["usuario_id"] = usuario["id"]
+        return redirect(url_for("inicio"), code=303)
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        return redirect(url_for("login"), code=303)
