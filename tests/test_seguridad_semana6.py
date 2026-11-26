@@ -61,3 +61,21 @@ def test_sesion_se_invalida_si_se_recrea_la_cuenta(entorno, cliente_autenticado)
     assert respuesta.location == "/login"
     with cliente_autenticado.session_transaction() as sesion:
         assert "usuario_id" not in sesion
+
+
+def test_creacion_de_cuenta_solicita_clave_sin_eco(entorno):
+    app, base_datos = entorno
+    clave_de_prueba = "Solo-para-pruebas-de-CLI"
+    resultado = app.test_cli_runner().invoke(
+        args=["crear-usuario", "--usuario", "tienda02"],
+        input=f"{clave_de_prueba}\n{clave_de_prueba}\n",
+    )
+
+    assert resultado.exit_code == 0, resultado.output
+    assert clave_de_prueba not in resultado.output
+    with closing(sqlite3.connect(base_datos)) as conexion:
+        clave_hash = conexion.execute(
+            "SELECT clave_hash FROM usuarios WHERE nombre = ?", ("tienda02",),
+        ).fetchone()[0]
+    assert clave_hash.startswith("scrypt:")
+    assert clave_hash != clave_de_prueba

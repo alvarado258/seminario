@@ -20,11 +20,11 @@ def configurar_acceso(app, conectar):
 
     @app.cli.command("crear-usuario")
     @click.option("--usuario", prompt="Usuario")
-    @click.password_option("--clave", prompt="Contraseña")
-    def crear_usuario(usuario, clave):
+    def crear_usuario(usuario):
         usuario = usuario.strip()
         if not 1 <= len(usuario) <= 40:
             raise click.ClickException("El usuario debe tener entre 1 y 40 caracteres.")
+        clave = click.prompt("Contraseña", hide_input=True, confirmation_prompt=True)
         if not 10 <= len(clave) <= 128:
             raise click.ClickException("Usa una contraseña de 10 a 128 caracteres.")
 
