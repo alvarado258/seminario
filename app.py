@@ -16,6 +16,11 @@ CAMPOS_PEDIDO = ("articulo", "cantidad", "fecha_entrega", "costo_unitario", "pre
 
 
 def crear_app(configuracion=None):
+    """Crea la aplicación y prepara SQLite.
+
+    Recibe ajustes opcionales de Flask y devuelve la aplicación configurada.
+    Propaga errores de archivos o SQLite si no puede preparar los datos.
+    """
     app = Flask(__name__)
     app.config["BASE_DATOS"] = Path(app.instance_path) / "pedidos.sqlite3"
     app.config["SECRET_KEY"] = secrets.token_hex(32)
@@ -73,8 +78,13 @@ def crear_app(configuracion=None):
             pedidos = conexion.execute(consulta, parametros).fetchall()
 
         return render_template(
-            "pedidos.html", pedidos=pedidos, estado=estado, pedido=pedido,
-            datos=datos or {}, error=error, cantidad_maxima=CANTIDAD_MAXIMA,
+            "pedidos.html",
+            pedidos=pedidos,
+            estado=estado,
+            pedido=pedido,
+            datos=datos or {},
+            error=error,
+            cantidad_maxima=CANTIDAD_MAXIMA,
         )
 
     @app.get("/")
@@ -84,6 +94,11 @@ def crear_app(configuracion=None):
     @app.route("/pedidos/<int:pedido_id>/editar", methods=["GET", "POST"])
     @app.post("/pedidos")
     def guardar(pedido_id=None):
+        """Procesa los formularios de alta o edición del pedido indicado.
+
+        Devuelve el formulario o una redirección. Responde 400 si los datos
+        son inválidos, 404 si el pedido no existe y 409 ante un conflicto.
+        """
         estado = estado_del_filtro()
         pedido = None
         solo_precios = False
@@ -95,45 +110,32 @@ def crear_app(configuracion=None):
             if pedido is None:
                 abort(404)
             solo_precios = pedido["estado"] == "entregado"
-            if solo_precios and pedido["costo_unitario"] is not None and pedido["precio_unitario"] is not None:
-                return mostrar_pagina(estado, error="Solo se pueden editar los pedidos pendientes."), 409
+            tiene_precios = (
+                pedido["costo_unitario"] is not None and pedido["precio_unitario"] is not None
+            )
+            if solo_precios and tiene_precios:
+                error = "Solo se pueden editar los pedidos pendientes."
+                return mostrar_pagina(estado, error=error), 409
 
         if request.method == "GET":
             return mostrar_pagina(estado, pedido, dict(pedido))
 
-        datos = {
-            campo: request.form.get(campo, "").strip()
-            for campo in CAMPOS_PEDIDO
-        }
+        datos = {campo: request.form.get(campo, "").strip() for campo in CAMPOS_PEDIDO}
         try:
             with closing(conectar()) as conexion, conexion:
                 if pedido_id is None:
                     registrar_pedido(conexion, datos)
-                elif solo_precios:
-                    costo, precio = validar_precios(datos)
-                    resultado = conexion.execute(
-                        "UPDATE pedidos SET costo_unitario = COALESCE(costo_unitario, ?), "
-                        "precio_unitario = COALESCE(precio_unitario, ?) "
-                        "WHERE id = ? AND estado = 'entregado' "
-                        "AND (costo_unitario IS NULL OR precio_unitario IS NULL)",
-                        (costo, precio, pedido_id),
-                    )
                 else:
-                    costo, precio = validar_precios(datos)
-                    articulo, cantidad, fecha_entrega = validar(datos)
-                    resultado = conexion.execute(
-                        "UPDATE pedidos SET articulo = ?, cantidad = ?, fecha_entrega = ?, "
-                        "costo_unitario = ?, precio_unitario = ? WHERE id = ? AND estado = 'pendiente'",
-                        (articulo, cantidad, fecha_entrega, costo, precio, pedido_id),
-                    )
+                    actualizado = actualizar_pedido(conexion, pedido_id, datos, solo_precios)
         except ValueError as error:
             if solo_precios:
                 for campo in ("articulo", "cantidad", "fecha_entrega"):
                     datos[campo] = pedido[campo]
             return mostrar_pagina(estado, pedido, datos, str(error)), 400
 
-        if pedido_id is not None and resultado.rowcount == 0:
-            return mostrar_pagina(estado, error="El pedido cambió. Revisa el listado antes de editarlo."), 409
+        if pedido_id is not None and not actualizado:
+            error = "El pedido cambió. Revisa el listado antes de editarlo."
+            return mostrar_pagina(estado, error=error), 409
         return redirect(url_for("inicio", estado=estado), code=303)
 
     @app.post("/pedidos/<int:pedido_id>/entregar")
@@ -152,11 +154,13 @@ def crear_app(configuracion=None):
     def eliminar(pedido_id):
         with closing(conectar()) as conexion, conexion:
             resultado = conexion.execute(
-                "DELETE FROM pedidos WHERE id = ? AND estado = 'pendiente'", (pedido_id,)
+                "DELETE FROM pedidos WHERE id = ? AND estado = 'pendiente'",
+                (pedido_id,),
             )
         estado = estado_del_filtro()
         if resultado.rowcount == 0:
-            return mostrar_pagina(estado, error="Solo se pueden eliminar los pedidos pendientes."), 409
+            error = "Solo se pueden eliminar los pedidos pendientes."
+            return mostrar_pagina(estado, error=error), 409
         return redirect(url_for("inicio", estado=estado), code=303)
 
     @app.template_filter("fecha_local")
@@ -166,9 +170,13 @@ def crear_app(configuracion=None):
     return app
 
 
-def registrar_pedido(
-    conexion: sqlite3.Connection, datos: Mapping[str, str]
-) -> int:
+def registrar_pedido(conexion: sqlite3.Connection, datos: Mapping[str, str]) -> int:
+    """Valida los campos del formulario e inserta un pedido pendiente.
+
+    Recibe una conexión SQLite y un mapeo de campos de texto. Devuelve el ID.
+    Lanza ValueError si hay campos inválidos o DatabaseError si SQLite no
+    devuelve el ID. Deja el control de la transacción a quien llama.
+    """
     datos_registro = {campo: datos.get(campo, "").strip() for campo in CAMPOS_PEDIDO}
     costo, precio = validar_precios(datos_registro)
     articulo, cantidad, fecha_entrega = validar(datos_registro)
@@ -180,11 +188,44 @@ def registrar_pedido(
         (articulo, cantidad, fecha_entrega, costo, precio),
     )
     id_insertado = resultado.lastrowid
-    assert id_insertado is not None
+    if id_insertado is None:
+        raise sqlite3.DatabaseError("SQLite no devolvió un ID para el pedido.")
     return id_insertado
 
 
-def validar_precios(datos):
+def actualizar_pedido(
+    conexion: sqlite3.Connection,
+    pedido_id: int,
+    datos: Mapping[str, str],
+    solo_precios: bool,
+) -> bool:
+    """Edita un pendiente o completa importes faltantes de un entregado.
+
+    Recibe conexión, ID, campos de formulario y el modo de edición.
+    Devuelve si se actualizó una fila. Lanza ValueError si los datos
+    editables son inválidos y propaga errores de SQLite.
+    """
+    costo, precio = validar_precios(datos)
+    if solo_precios:
+        resultado = conexion.execute(
+            "UPDATE pedidos SET costo_unitario = COALESCE(costo_unitario, ?), "
+            "precio_unitario = COALESCE(precio_unitario, ?) "
+            "WHERE id = ? AND estado = 'entregado' "
+            "AND (costo_unitario IS NULL OR precio_unitario IS NULL)",
+            (costo, precio, pedido_id),
+        )
+    else:
+        articulo, cantidad, fecha_entrega = validar(datos)
+        resultado = conexion.execute(
+            "UPDATE pedidos SET articulo = ?, cantidad = ?, fecha_entrega = ?, "
+            "costo_unitario = ?, precio_unitario = ? WHERE id = ? AND estado = 'pendiente'",
+            (articulo, cantidad, fecha_entrega, costo, precio, pedido_id),
+        )
+    return resultado.rowcount == 1
+
+
+def validar_precios(datos: Mapping[str, str]) -> tuple[int, int]:
+    """Devuelve costo y precio en pesos enteros, o lanza ValueError."""
     try:
         costo = int(datos["costo_unitario"])
         precio = int(datos["precio_unitario"])
@@ -195,7 +236,8 @@ def validar_precios(datos):
     return costo, precio
 
 
-def validar(datos):
+def validar(datos: Mapping[str, str]) -> tuple[str, int, str]:
+    """Devuelve artículo, cantidad y fecha ISO, o lanza ValueError."""
     articulo = datos["articulo"]
     if not 1 <= len(articulo) <= 120:
         raise ValueError("Escribe una descripción de 1 a 120 caracteres.")

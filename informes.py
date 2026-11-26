@@ -9,14 +9,28 @@ CAMPOS_GANANCIAS = ("articulo", "reportadas", "sin_precios", "ventas", "costo", 
 
 
 def resumir(pedidos):
+    """Agrupa filas válidas de pedidos por artículo y devuelve los totales.
+
+    Recibe filas con las claves del esquema de pedidos. Las entregas con
+    importes faltantes se cuentan aparte. Lanza KeyError si falta una clave.
+    """
     productos = {}
     for pedido in pedidos:
         articulo = " ".join(pedido["articulo"].split())
         clave = articulo.casefold()
-        fila = productos.setdefault(clave, {
-            "articulo": articulo, "pendientes": 0, "entregadas": 0,
-            "reportadas": 0, "sin_precios": 0, "ventas": 0, "costo": 0, "ganancia": 0,
-        })
+        fila = productos.setdefault(
+            clave,
+            {
+                "articulo": articulo,
+                "pendientes": 0,
+                "entregadas": 0,
+                "reportadas": 0,
+                "sin_precios": 0,
+                "ventas": 0,
+                "costo": 0,
+                "ganancia": 0,
+            },
+        )
         cantidad = pedido["cantidad"]
         if pedido["estado"] == "pendiente":
             fila["pendientes"] += cantidad
@@ -42,6 +56,8 @@ def escapar_celda(valor):
 
 
 def configurar_reportes(app, conectar):
+    """Registra las rutas HTML y CSV en app. No devuelve un valor."""
+
     def cargar_reportes():
         with closing(conectar()) as conexion:
             pedidos = conexion.execute("""
@@ -66,6 +82,7 @@ def configurar_reportes(app, conectar):
 
     @app.get("/reportes/<tipo>.csv")
     def descargar_reporte(tipo):
+        """Devuelve un CSV de productos o ganancias. Aborta 404 si no existe el tipo."""
         if tipo not in ("productos", "ganancias"):
             abort(404)
 
@@ -76,8 +93,12 @@ def configurar_reportes(app, conectar):
         else:
             campos, filas = CAMPOS_GANANCIAS, ganancias
             encabezado = (
-                "Producto", "Unidades con precios", "Unidades sin precios",
-                "Ventas (COP)", "Costo (COP)", "Ganancia bruta (COP)",
+                "Producto",
+                "Unidades con precios",
+                "Unidades sin precios",
+                "Ventas (COP)",
+                "Costo (COP)",
+                "Ganancia bruta (COP)",
             )
 
         contenido = StringIO()
@@ -86,8 +107,10 @@ def configurar_reportes(app, conectar):
         for fila in filas:
             escritor.writerow([escapar_celda(fila[campo]) for campo in campos])
         if tipo == "ganancias":
-            escritor.writerow(["TOTAL", *(sum(fila[campo] for fila in filas) for campo in campos[1:])])
+            totales = [sum(fila[campo] for fila in filas) for campo in campos[1:]]
+            escritor.writerow(["TOTAL", *totales])
         return Response(
-            contenido.getvalue().encode("utf-8-sig"), mimetype="text/csv",
+            contenido.getvalue().encode("utf-8-sig"),
+            mimetype="text/csv",
             headers={"Content-Disposition": f'attachment; filename="reporte_{tipo}.csv"'},
         )

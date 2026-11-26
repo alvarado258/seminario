@@ -9,6 +9,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 
 def configurar_acceso(app, conectar):
+    """Registra acceso y gestión de cuentas en Flask usando conectar().
+
+    No devuelve un valor. Propaga errores de SQLite al preparar las cuentas.
+    """
     with closing(conectar()) as conexion, conexion:
         conexion.execute("""
             CREATE TABLE IF NOT EXISTS usuarios (
@@ -57,6 +61,10 @@ def configurar_acceso(app, conectar):
 
     @app.before_request
     def verificar_acceso():
+        """Valida cuenta y CSRF antes de procesar la solicitud activa.
+
+        Devuelve None si procede, redirige sin sesión o aborta 400 por CSRF.
+        """
         if request.endpoint in (None, "static"):
             return None
 
@@ -64,10 +72,12 @@ def configurar_acceso(app, conectar):
         if usuario_id is not None:
             with closing(conectar()) as conexion:
                 cuenta = conexion.execute(
-                    "SELECT clave_hash FROM usuarios WHERE id = ?", (usuario_id,),
+                    "SELECT clave_hash FROM usuarios WHERE id = ?",
+                    (usuario_id,),
                 ).fetchone()
             if cuenta is None or not secrets.compare_digest(
-                session.get("marca_usuario", ""), marca_de_cuenta(cuenta["clave_hash"]),
+                session.get("marca_usuario", ""),
+                marca_de_cuenta(cuenta["clave_hash"]),
             ):
                 session.clear()
 
@@ -90,6 +100,7 @@ def configurar_acceso(app, conectar):
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
+        """Valida el formulario activo y abre una sesión o devuelve HTTP 401."""
         if "usuario_id" in session:
             return redirect(url_for("inicio"), code=303)
         if request.method == "GET":
@@ -102,8 +113,13 @@ def configurar_acceso(app, conectar):
                 "SELECT id, clave_hash FROM usuarios WHERE nombre = ?", (nombre,)
             ).fetchone()
 
-        if usuario is None or len(clave) > 128 or not check_password_hash(usuario["clave_hash"], clave):
-            return render_template("login.html", error="Usuario o contraseña incorrectos.", nombre=nombre), 401
+        if (
+            usuario is None
+            or len(clave) > 128
+            or not check_password_hash(usuario["clave_hash"], clave)
+        ):
+            error = "Usuario o contraseña incorrectos."
+            return render_template("login.html", error=error, nombre=nombre), 401
 
         session.clear()
         session["usuario_id"] = usuario["id"]
