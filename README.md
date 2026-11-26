@@ -1,51 +1,48 @@
 # Pedidos por encargo
 
-Aplicación local en Flask y SQLite con inicio de sesión, gestión de pedidos y reportes descargables.
+## 1. Qué es
 
-## Actualizar la versión que ya funciona
+Aplicación local para una tienda. Permite iniciar sesión, registrar encargos, cambiar su fecha y estado, eliminar pendientes duplicados y descargar reportes CSV de productos y ganancias brutas.
 
-1. Detén Flask con **Ctrl+C**.
-2. Descomprime el ZIP nuevo. Copia el **contenido** de su carpeta `Pedidos_por_Encargo` sobre la carpeta de tu proyecto actual, donde ya están `app.py` e `instance`. Acepta reemplazar los archivos de código. Conserva la carpeta `instance` porque contiene tus pedidos.
-3. En la terminal de VS Code, desde esa carpeta, ejecuta estos comandos. El primero te pide el usuario y la contraseña, de al menos 10 caracteres.
+## 2. Requisitos
 
-```powershell
-& ..\.venv\Scripts\python.exe -m flask --app app:crear_app crear-usuario
-& ..\.venv\Scripts\python.exe -m flask --app app:crear_app run --host 127.0.0.1 --port 8000
-```
+Python 3.10 o superior. SQLite viene con Python. Las dependencias y sus versiones están en `requirements.txt`. Git permite consultar el historial de la entrega.
 
-Crea el usuario una sola vez. Para volver a iniciar la aplicación, basta con el segundo comando. Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). Si usabas el puerto 8080, cambia el puerto en el comando y en la dirección del navegador.
+## 3. Instalación
 
-## Instalar desde cero
-
-Abre en Visual Studio Code la carpeta con `app.py` y `requirements.txt`. Con Python 3.10 o superior, ejecuta en PowerShell:
+Abre la carpeta donde está `app.py` en VS Code. En un proyecto nuevo, ejecuta en PowerShell:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m flask --app app:crear_app crear-usuario
-.\.venv\Scripts\python.exe app.py
+.\.venv\Scripts\python.exe -m pip install -r requirements-revision.txt
 ```
 
-Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). La aplicación crea `instance/pedidos.sqlite3` al iniciar. Los usuarios y pedidos se guardan en ese archivo. Tras reiniciar el servidor, vuelve a iniciar sesión.
+El último comando instala Ruff y pip-audit para la revisión. En Linux se usa `python3 -m venv .venv` y luego `.venv/bin/python` en lugar de la ruta de PowerShell. Para actualizar una instalación anterior, detén Flask, superpón los archivos de código y conserva `instance/pedidos.sqlite3`.
 
-## Pedidos y reportes
+## 4. Ejecución
 
-- Cada pedido registra el costo y el precio **por unidad**, en pesos colombianos enteros.
-- El reporte de ganancias calcula la ganancia bruta como ventas menos costo de los pedidos entregados. Cada importe unitario se multiplica por la cantidad. Los pedidos anteriores con datos faltantes aparecen en el conteo de unidades sin precios y se pueden actualizar desde **Pedidos**.
-- El reporte de productos agrupa los artículos por su descripción y suma las unidades pendientes y entregadas. Usa el mismo nombre para pedidos de un mismo producto. Las mayúsculas y los espacios repetidos se unifican.
-- Ambos reportes se descargan en CSV para Excel.
+Desde la raíz, crea una cuenta la primera vez. El CLI pide la contraseña sin mostrarla y requiere entre 10 y 128 caracteres.
 
-## Pruebas
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app:crear_app crear-usuario
+.\.venv\Scripts\python.exe -m flask --app app:crear_app run --host 127.0.0.1 --port 8000
+```
 
-Desde la carpeta que contiene `app.py`:
+Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). La base se crea en `instance/pedidos.sqlite3`. Si usabas el puerto 8080, cámbialo tanto en el comando como en la URL. La aplicación se configuró para un equipo local. `.env.example` documenta las opciones de ejecución de Flask. El arranque anterior incluye los valores explícitamente y no necesita cargar un archivo `.env`.
+
+## 5. Pruebas
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\pip-audit.exe -r requirements.txt
 ```
 
-Si reutilizas el entorno de la carpeta superior, cambia `.\.venv` por `..\.venv`. Las pruebas usan una base temporal.
+Las pruebas usan bases temporales. La revisión incluye sesión, cuenta vigente, token de formulario y límites de solicitud.
 
-## Funcionalidad de la semana 5
+### Funcionalidad de la semana 5
+
 
 **HU-02 · Registrar un pedido · Prioridad Must.** Como responsable de la
 tienda, quiero registrar un pedido para saber qué debo preparar y para cuándo.
@@ -58,7 +55,7 @@ tienda, quiero registrar un pedido para saber qué debo preparar y para cuándo.
   válidos, cuando intento guardar 0 unidades, entonces el sistema rechaza
   la cantidad y el pedido no aparece en el listado.
 
-### Contrato del registro
+#### Contrato del registro
 
 ```python
 def registrar_pedido(
@@ -90,10 +87,30 @@ Los ejemplos son independientes. Un ID de `1` supone una tabla recién creada.
 | Muestra | 1 | 2026-11-29 | 0 | 0 | Devuelve `1` y conserva ambos importes en cero. |
 | Cuadernos | 0 | 2026-11-28 | 2000 | 3500 | Lanza `ValueError` y la tabla permanece vacía. |
 
-### Verificar la funcionalidad
+#### Verificar la funcionalidad
 
 Desde la raíz con las dependencias instaladas, ejecuta `python -m pytest -q`.
 En PowerShell también puedes usar `.\.venv\Scripts\python.exe -m pytest -q`.
 Las pruebas usan archivos SQLite temporales y no requieren arrancar el servidor.
 
 Para revisar la secuencia de trabajo, ejecuta `git log --oneline`.
+
+
+## 6. Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `app.py` | Factoría Flask, esquema SQLite y operaciones de pedidos. |
+| `auth.py` | Cuentas, inicio y cierre de sesión y controles de formulario. |
+| `informes.py` | Agregación de pedidos y descarga CSV. |
+| `templates/`, `static/` | Vistas Jinja2 y estilos. |
+| `tests/` | Pruebas del proyecto y regresiones de seguridad. |
+| `pyproject.toml` | Reglas de Ruff. |
+
+## 7. Uso de IA
+
+Codex apoyó la segunda revisión, las correcciones y la documentación. [revision_seguridad.md](revision_seguridad.md) registra los hallazgos verificados y sus commits. [bitacora_ia.md](bitacora_ia.md) explica qué sugerencias se aceptaron, ajustaron o descartaron.
+
+## 8. Autor y licencia
+
+Juan David Alvarado Cuéllar. Proyecto académico del Seminario de IA aplicada al ciclo de vida del software. No se ha declarado una licencia de distribución.
