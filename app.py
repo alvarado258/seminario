@@ -12,6 +12,7 @@ from informes import configurar_reportes
 
 ESTADOS = ("pendiente", "entregado")
 CANTIDAD_MAXIMA = 2_147_483_647
+CAMPOS_PEDIDO = ("articulo", "cantidad", "fecha_entrega", "costo_unitario", "precio_unitario")
 
 
 def crear_app(configuracion=None):
@@ -95,13 +96,12 @@ def crear_app(configuracion=None):
             if solo_precios and pedido["costo_unitario"] is not None and pedido["precio_unitario"] is not None:
                 return mostrar_pagina(estado, error="Solo se pueden editar los pedidos pendientes."), 409
 
-        campos = ("articulo", "cantidad", "fecha_entrega", "costo_unitario", "precio_unitario")
         if request.method == "GET":
             return mostrar_pagina(estado, pedido, dict(pedido))
 
         datos = {
             campo: request.form.get(campo, "").strip()
-            for campo in campos
+            for campo in CAMPOS_PEDIDO
         }
         try:
             with closing(conectar()) as conexion, conexion:
@@ -126,7 +126,7 @@ def crear_app(configuracion=None):
                     )
         except ValueError as error:
             if solo_precios:
-                for campo in campos[:3]:
+                for campo in ("articulo", "cantidad", "fecha_entrega"):
                     datos[campo] = pedido[campo]
             return mostrar_pagina(estado, pedido, datos, str(error)), 400
 
@@ -167,8 +167,7 @@ def crear_app(configuracion=None):
 def registrar_pedido(
     conexion: sqlite3.Connection, datos: Mapping[str, str]
 ) -> int:
-    campos = ("articulo", "cantidad", "fecha_entrega", "costo_unitario", "precio_unitario")
-    datos_registro = {campo: datos.get(campo, "").strip() for campo in campos}
+    datos_registro = {campo: datos.get(campo, "").strip() for campo in CAMPOS_PEDIDO}
     costo, precio = validar_precios(datos_registro)
     articulo, cantidad, fecha_entrega = validar(datos_registro)
     resultado = conexion.execute(
@@ -178,9 +177,9 @@ def registrar_pedido(
         """,
         (articulo, cantidad, fecha_entrega, costo, precio),
     )
-    pedido_id = resultado.lastrowid
-    assert pedido_id is not None
-    return pedido_id
+    id_insertado = resultado.lastrowid
+    assert id_insertado is not None
+    return id_insertado
 
 
 def validar_precios(datos):
