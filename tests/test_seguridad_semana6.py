@@ -40,3 +40,24 @@ def test_limita_el_tamano_del_formulario(cliente_autenticado):
     )
 
     assert respuesta.status_code == 413
+
+
+def test_sesion_se_invalida_si_se_recrea_la_cuenta(entorno, cliente_autenticado):
+    app, base_datos = entorno
+    with closing(sqlite3.connect(base_datos)) as conexion, conexion:
+        id_anterior = conexion.execute("SELECT id FROM usuarios").fetchone()[0]
+        conexion.execute("DELETE FROM usuarios")
+    resultado = app.test_cli_runner().invoke(
+        args=["crear-usuario", "--usuario", "pruebas"],
+        input="Otra-clave-de-pruebas\nOtra-clave-de-pruebas\n",
+    )
+    assert resultado.exit_code == 0, resultado.output
+    with closing(sqlite3.connect(base_datos)) as conexion:
+        assert conexion.execute("SELECT id FROM usuarios").fetchone() == (id_anterior,)
+
+    respuesta = cliente_autenticado.get("/reportes/productos.csv")
+
+    assert respuesta.status_code == 303
+    assert respuesta.location == "/login"
+    with cliente_autenticado.session_transaction() as sesion:
+        assert "usuario_id" not in sesion

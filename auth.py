@@ -1,3 +1,4 @@
+import hmac
 import secrets
 import sqlite3
 from contextlib import closing
@@ -27,7 +28,7 @@ def configurar_acceso(app, conectar):
         if not 10 <= len(clave) <= 128:
             raise click.ClickException("Usa una contraseña de 10 a 128 caracteres.")
 
-        clave_hash = generate_password_hash(clave)
+        clave_hash = generate_password_hash(clave, method="scrypt")
         try:
             with closing(conectar()) as conexion, conexion:
                 conexion.execute(
@@ -47,9 +48,30 @@ def configurar_acceso(app, conectar):
             session["csrf"] = secrets.token_urlsafe(32)
         return session["csrf"]
 
+    def marca_de_cuenta(clave_hash: str) -> str:
+        """Devuelve una marca de sesión a partir del hash y la clave de Flask."""
+        clave_firma = app.secret_key
+        if isinstance(clave_firma, str):
+            clave_firma = clave_firma.encode()
+        return hmac.new(clave_firma, clave_hash.encode(), "sha256").hexdigest()
+
     @app.before_request
     def verificar_acceso():
-        if request.endpoint not in (None, "static", "login") and "usuario_id" not in session:
+        if request.endpoint in (None, "static"):
+            return None
+
+        usuario_id = session.get("usuario_id")
+        if usuario_id is not None:
+            with closing(conectar()) as conexion:
+                cuenta = conexion.execute(
+                    "SELECT clave_hash FROM usuarios WHERE id = ?", (usuario_id,),
+                ).fetchone()
+            if cuenta is None or not secrets.compare_digest(
+                session.get("marca_usuario", ""), marca_de_cuenta(cuenta["clave_hash"]),
+            ):
+                session.clear()
+
+        if request.endpoint != "login" and "usuario_id" not in session:
             return redirect(url_for("login"), code=303)
 
         if request.method == "POST":
@@ -57,6 +79,8 @@ def configurar_acceso(app, conectar):
             recibido = request.form.get("csrf", "").encode()
             if esperado is None or not secrets.compare_digest(esperado.encode(), recibido):
                 abort(400, "El formulario caducó. Recarga la página y vuelve a intentarlo.")
+
+        return None
 
     @app.after_request
     def evitar_cache(respuesta):
@@ -83,6 +107,7 @@ def configurar_acceso(app, conectar):
 
         session.clear()
         session["usuario_id"] = usuario["id"]
+        session["marca_usuario"] = marca_de_cuenta(usuario["clave_hash"])
         return redirect(url_for("inicio"), code=303)
 
     @app.post("/logout")
