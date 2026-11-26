@@ -1,5 +1,6 @@
 import secrets
 import sqlite3
+from collections.abc import Mapping
 from contextlib import closing
 from datetime import date
 from pathlib import Path
@@ -103,36 +104,31 @@ def crear_app(configuracion=None):
             for campo in campos
         }
         try:
-            costo, precio = validar_precios(datos)
-            if not solo_precios:
-                articulo, cantidad, fecha_entrega = validar(datos)
+            with closing(conectar()) as conexion, conexion:
+                if pedido_id is None:
+                    registrar_pedido(conexion, datos)
+                elif solo_precios:
+                    costo, precio = validar_precios(datos)
+                    resultado = conexion.execute(
+                        "UPDATE pedidos SET costo_unitario = COALESCE(costo_unitario, ?), "
+                        "precio_unitario = COALESCE(precio_unitario, ?) "
+                        "WHERE id = ? AND estado = 'entregado' "
+                        "AND (costo_unitario IS NULL OR precio_unitario IS NULL)",
+                        (costo, precio, pedido_id),
+                    )
+                else:
+                    costo, precio = validar_precios(datos)
+                    articulo, cantidad, fecha_entrega = validar(datos)
+                    resultado = conexion.execute(
+                        "UPDATE pedidos SET articulo = ?, cantidad = ?, fecha_entrega = ?, "
+                        "costo_unitario = ?, precio_unitario = ? WHERE id = ? AND estado = 'pendiente'",
+                        (articulo, cantidad, fecha_entrega, costo, precio, pedido_id),
+                    )
         except ValueError as error:
             if solo_precios:
                 for campo in campos[:3]:
                     datos[campo] = pedido[campo]
             return mostrar_pagina(estado, pedido, datos, str(error)), 400
-
-        with closing(conectar()) as conexion, conexion:
-            if pedido_id is None:
-                conexion.execute(
-                    "INSERT INTO pedidos (articulo, cantidad, fecha_entrega, costo_unitario, precio_unitario) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (articulo, cantidad, fecha_entrega, costo, precio),
-                )
-            elif solo_precios:
-                resultado = conexion.execute(
-                    "UPDATE pedidos SET costo_unitario = COALESCE(costo_unitario, ?), "
-                    "precio_unitario = COALESCE(precio_unitario, ?) "
-                    "WHERE id = ? AND estado = 'entregado' "
-                    "AND (costo_unitario IS NULL OR precio_unitario IS NULL)",
-                    (costo, precio, pedido_id),
-                )
-            else:
-                resultado = conexion.execute(
-                    "UPDATE pedidos SET articulo = ?, cantidad = ?, fecha_entrega = ?, "
-                    "costo_unitario = ?, precio_unitario = ? WHERE id = ? AND estado = 'pendiente'",
-                    (articulo, cantidad, fecha_entrega, costo, precio, pedido_id),
-                )
 
         if pedido_id is not None and resultado.rowcount == 0:
             return mostrar_pagina(estado, error="El pedido cambió. Revisa el listado antes de editarlo."), 409
@@ -166,6 +162,25 @@ def crear_app(configuracion=None):
         return date.fromisoformat(valor).strftime("%d/%m/%Y")
 
     return app
+
+
+def registrar_pedido(
+    conexion: sqlite3.Connection, datos: Mapping[str, str]
+) -> int:
+    campos = ("articulo", "cantidad", "fecha_entrega", "costo_unitario", "precio_unitario")
+    datos_registro = {campo: datos.get(campo, "").strip() for campo in campos}
+    costo, precio = validar_precios(datos_registro)
+    articulo, cantidad, fecha_entrega = validar(datos_registro)
+    resultado = conexion.execute(
+        """
+        INSERT INTO pedidos (articulo, cantidad, fecha_entrega, costo_unitario, precio_unitario)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (articulo, cantidad, fecha_entrega, costo, precio),
+    )
+    pedido_id = resultado.lastrowid
+    assert pedido_id is not None
+    return pedido_id
 
 
 def validar_precios(datos):
