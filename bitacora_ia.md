@@ -122,3 +122,33 @@ de validar. Ese cambio hizo pasar la prueba sin editarla.
 - **Razón** · La ruta queda a cargo del formulario y la respuesta. La función de actualización se ocupa de validar y persistir.
 - **Verificación** · Se revisó el diff de la rama respecto a `19f9aa8`. Se comprobaron los filtros de estado y los parámetros SQL y se ejecutaron Ruff y las 23 pruebas antes de integrar. El diff de las cuatro pruebas anteriores está vacío.
 - **Commit** · `b999403`.
+
+## Semana 7 · Diseño y verificación de pruebas
+
+### 1. Diseñar los casos antes del código de pruebas
+
+- **Fecha** · 2026-11-26.
+- **Herramienta y consigna** · Codex. A partir de HU-02, HU-07, HU-08 y del contrato, separa entradas válidas de inválidas, marca los valores contiguos de cada borde y construye una tabla de decisión para las entregas.
+- **Decisión** · Aceptada con cambios. Se distinguió un importe ausente de un importe cero, y se descartó exigir que la venta superara al costo.
+- **Verificación** · Se revisaron los resultados contra las reglas escritas antes de consultar la ejecución del código. Las tablas quedaron en `71aa73a`.
+
+### 2. Generar y revisar pytest
+
+- **Fecha** · 2026-11-26.
+- **Consigna** · Codex. Convierte la tabla en pruebas pytest parametrizadas. Conserva los IDs, comenta cada fila, exige el tipo exacto de error y fija los esperados desde el oráculo. Deja el código de aplicación intacto.
+- **Decisión** · Aceptada con cambios. Se separaron los bordes por campo, se exigieron resultados completos y se descartó el pendiente sin importes por redundante.
+- **Verificación** · Se revisó cada caso con las tres preguntas del registro. Las 40 pruebas nuevas pasaron y Ruff no reportó avisos. El código de pruebas quedó en `6c5d3e7`.
+
+### 3. Generar datos sintéticos
+
+- **Fecha** · 2026-11-26.
+- **Consigna** · Codex. Propón datos para pedidos ficticios de papelería en Neiva, con ñ, apóstrofo, mayúsculas, espacios, texto vacío e importes cero o ausentes.
+- **Decisión** · Aceptada. Se conservaron nombres de artículos ficticios. Los datos personales quedaron fuera del diseño.
+- **Verificación** · Se comprobó que los fixtures alimentan las tres funciones y permiten diferenciar texto vacío, ceros y ausencias. R08 y R09 verifican nombres y totales exactos.
+
+### 4. Comprobar que las pruebas detectan errores
+
+- **Fecha** · 2026-11-26.
+- **Consigna** · Codex. Cambia de forma aislada un mínimo de cantidad, un máximo de precio, la decisión de importes ausentes y la operación de ganancia. Ejecuta las pruebas y restaura el archivo después de cada ejecución.
+- **Decisión** · Aceptada. Se probaron cuatro fallos controlados en reglas de negocio.
+- **Verificación** · Los cuatro cambios produjeron fallos en los IDs registrados. Se verificó el diff tras `git restore` y se repitió la suite completa.
