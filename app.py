@@ -21,6 +21,8 @@ def crear_app(configuracion=None):
     app.config["SECRET_KEY"] = secrets.token_hex(32)
     app.config["SESSION_COOKIE_NAME"] = "pedidos_sesion"
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost", "[::1]"]
+    app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
     if configuracion is not None:
         app.config.update(configuracion)
 
