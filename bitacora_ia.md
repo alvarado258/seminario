@@ -1,7 +1,6 @@
 # Bitácora de uso de IA
 
 **Proyecto** · Pedidos por encargo
-**Estudiante** · Juan David Alvarado Cuéllar
 **Funcionalidad** · HU-02 Registrar un pedido
 **Asistente** · Codex en modo agente de código
 
