@@ -151,3 +151,31 @@ de validar. Ese cambio hizo pasar la prueba sin editarla.
 - **Consigna** · Codex. Cambia de forma aislada un mínimo de cantidad, un máximo de precio, la decisión de importes ausentes y la operación de ganancia. Ejecuta las pruebas y restaura el archivo después de cada ejecución.
 - **Decisión** · Aceptada. Se probaron cuatro fallos controlados en reglas de negocio.
 - **Verificación** · Los cuatro cambios produjeron fallos en los IDs registrados. Se verificó el diff tras `git restore` y se repitió la suite completa.
+
+## Cierre integrador · Fundamentos, requisitos y diseño
+
+- **Fundamentos.** ChatGPT ayudó a delimitar el alcance. La indicación «necesito algo que sea rapido» se concretó en un CRUD de pedidos para un equipo. Se revisaron las operaciones del formulario y el filtro existente. [Propuesta](docs/01-propuesta.md) · [Prompts 01 a 04](docs/02-bitacora-requisitos.md).
+- **Requisitos.** ChatGPT convirtió las solicitudes del proyecto en historias y criterios. Se ajustó la persistencia a una comprobación de reinicio y se registró como pendiente la entrevista con un cliente. [Matriz y guion](docs/02-requisitos.md) · [Bitácora de requisitos](docs/02-bitacora-requisitos.md).
+- **Diseño.** ChatGPT comparó tres alternativas y propuso vistas C4. Se verificó el cálculo de pesos y se corrigió la ubicación de SQLite y la responsabilidad de los CSV mediante el código y ADR-001. [Prompts y diseño](docs/03-diseno.md) · [ADR-001](docs/03-adr-001.md).
+
+## Cierre integrador · Operación y sustentación
+
+### 1. Convertir el respaldo en una prueba de recuperación
+
+- **Consigna de trabajo a Codex.** Preparar la evidencia de operación solicitada por la entrega final. Comprobar que SQLite, pytest y el CSV puedan verificarse con datos ficticios.
+- **Decisión.** Se incorporó el workflow de lint, pruebas y recuperación. Se amplió la propuesta de respaldo con una restauración separada y una comprobación de integridad y del resultado visible.
+- **Verificación.** En ejecución local, Ruff aprobó, pytest informó 63 pruebas y el CSV de la base restaurada conservó la ganancia bruta de 3.000 COP. La corrida de GitHub se verificará después de publicar los commits.
+- **Evidencia.** [Workflow y comprobación](https://github.com/alvarado258/seminario/commit/f3442df) · [Salida local](docs/evidencias/verificacion-local.txt).
+
+### 2. Comprobar la mutación antes de citarla
+
+- **Consigna de trabajo a Codex.** Reproducir M04 en una copia aislada y conservar la salida de pytest. Restaurar el archivo y repetir las pruebas.
+- **Decisión y verificación.** El cambio de resta a suma produjo cuatro fallos. La primera reejecución tras restituir el archivo conservó bytecode de la copia. Se comprobó la resta en el archivo, se limpió el bytecode temporal y se repitió el comando. Pasaron las 40 pruebas de reglas. El cambio temporal quedó fuera del historial.
+- **Evidencia.** [Resultados M04](docs/evidencias/mutacion-m04.txt) · [Registro original](registro_pruebas.md).
+
+### 3. Organizar el informe y preparar la defensa
+
+- **Solicitud.** Integrar los módulos 1 a 6, responder cómo se usó y verificó la IA, preparar un informe según la plantilla y presentar evidencias en un máximo de ocho diapositivas.
+- **Decisión.** Se usó Codex para organizar el borrador, elaborar las diapositivas y preparar preguntas de práctica. Las afirmaciones se cotejaron con los documentos y el historial. Se mantuvieron explícitas la falta de entrevista y la necesidad de verificar la corrida remota.
+- **Verificación.** Se contrastaron los cuatro casos del informe con las bitácoras y los commits. Se usaron salidas de ejecución sin datos de clientes. La autoría puede identificarse en el envío del aula virtual.
+- **Evidencia.** [Informe integrador](informe_final.md) · [Guion de ensayo](docs/guion-sustentacion.md).

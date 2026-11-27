@@ -113,7 +113,7 @@ Codex apoyó la segunda revisión, las correcciones y la documentación. [revisi
 
 ## 8. Autor y licencia
 
-Juan David Alvarado Cuéllar. Proyecto académico del Seminario de IA aplicada al ciclo de vida del software. No se ha declarado una licencia de distribución.
+Proyecto académico del Seminario de IA aplicada al ciclo de vida del software. No se ha declarado una licencia de distribución.
 
 ## Entrega final del seminario
 

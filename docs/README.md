@@ -8,4 +8,4 @@
 | Código | [Contrato HU-02](../README.md#contrato-hu-02-registrar-un-pedido) · [Revisión de seguridad](../revision_seguridad.md) |
 | Pruebas | [Registro de pruebas y mutaciones](../registro_pruebas.md) · [Suite](../tests/) |
 | Operación | [Despliegue local](06-despliegue.md) · [Plan de operación](06-operacion.md) · [Workflow](../.github/workflows/ci.yml) |
-| Integración | [Informe Markdown](../informe_final.md) · [Informe PDF](informe_final.pdf) · [Bitácora consolidada](../bitacora_ia.md) |
+| Integración | [Informe Markdown](../informe_final.md) · [Informe PDF](informe_final.pdf) · [Bitácora consolidada](../bitacora_ia.md) · [Guion de ensayo](guion-sustentacion.md) |
