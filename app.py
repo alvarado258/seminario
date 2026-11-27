@@ -66,21 +66,52 @@ def crear_app(configuracion=None):
         estado = request.values.get("estado", "")
         return estado if estado in ESTADOS else ""
 
+    def plazo_del_filtro():
+        plazo = request.values.get("plazo", "")
+        return plazo if plazo in ("vencidos", "hoy") else ""
+
     def mostrar_pagina(estado, pedido=None, datos=None, error=None):
+        hoy = date.today().isoformat()
+        plazo = plazo_del_filtro()
         consulta = "SELECT * FROM pedidos"
-        parametros = ()
+        condiciones = []
+        parametros = []
         if estado:
-            consulta += " WHERE estado = ?"
-            parametros = (estado,)
+            condiciones.append("estado = ?")
+            parametros.append(estado)
+        if plazo == "vencidos":
+            condiciones.append("estado = 'pendiente' AND fecha_entrega < ?")
+            parametros.append(hoy)
+        elif plazo == "hoy":
+            condiciones.append("estado = 'pendiente' AND fecha_entrega = ?")
+            parametros.append(hoy)
+        if condiciones:
+            consulta += " WHERE " + " AND ".join(condiciones)
         consulta += " ORDER BY fecha_entrega, id"
 
         with closing(conectar()) as conexion:
             pedidos = conexion.execute(consulta, parametros).fetchall()
 
+            resumen = conexion.execute(
+                """
+                SELECT
+                    COUNT(CASE WHEN estado = 'pendiente' THEN 1 END) AS pendientes,
+                    COUNT(CASE WHEN estado = 'pendiente' AND fecha_entrega < ? THEN 1 END)
+                        AS vencidos,
+                    COUNT(CASE WHEN estado = 'pendiente' AND fecha_entrega = ? THEN 1 END)
+                        AS para_hoy,
+                    COUNT(CASE WHEN estado = 'entregado' THEN 1 END) AS entregados
+                FROM pedidos
+                """,
+                (hoy, hoy),
+            ).fetchone()
+
         return render_template(
             "pedidos.html",
             pedidos=pedidos,
+            resumen=resumen,
             estado=estado,
+            plazo=plazo,
             pedido=pedido,
             datos=datos or {},
             error=error,
@@ -136,7 +167,8 @@ def crear_app(configuracion=None):
         if pedido_id is not None and not actualizado:
             error = "El pedido cambió. Revisa el listado antes de editarlo."
             return mostrar_pagina(estado, error=error), 409
-        return redirect(url_for("inicio", estado=estado), code=303)
+        destino = url_for("inicio", estado=estado, plazo=plazo_del_filtro() or None)
+        return redirect(destino, code=303)
 
     @app.post("/pedidos/<int:pedido_id>/entregar")
     def entregar(pedido_id):
@@ -148,7 +180,8 @@ def crear_app(configuracion=None):
         estado = estado_del_filtro()
         if resultado.rowcount == 0:
             return mostrar_pagina(estado, error="El pedido ya no está pendiente."), 409
-        return redirect(url_for("inicio", estado=estado), code=303)
+        destino = url_for("inicio", estado=estado, plazo=plazo_del_filtro() or None)
+        return redirect(destino, code=303)
 
     @app.post("/pedidos/<int:pedido_id>/eliminar")
     def eliminar(pedido_id):
@@ -161,7 +194,8 @@ def crear_app(configuracion=None):
         if resultado.rowcount == 0:
             error = "Solo se pueden eliminar los pedidos pendientes."
             return mostrar_pagina(estado, error=error), 409
-        return redirect(url_for("inicio", estado=estado), code=303)
+        destino = url_for("inicio", estado=estado, plazo=plazo_del_filtro() or None)
+        return redirect(destino, code=303)
 
     @app.template_filter("fecha_local")
     def fecha_local(valor):

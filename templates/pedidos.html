@@ -13,6 +13,29 @@
             {% include "navegacion.html" %}
         </header>
 
+        <nav class="tarjetas-pedidos" aria-label="Resumen de pedidos">
+            <a class="tarjeta-pendiente" href="{{ url_for('inicio', estado='pendiente') }}"
+               {% if estado == 'pendiente' and not plazo %}aria-current="true"{% endif %}>
+                <span>Pendientes</span>
+                <strong>{{ resumen.pendientes }}</strong>
+            </a>
+            <a class="tarjeta-vencida" href="{{ url_for('inicio', plazo='vencidos') }}"
+               {% if plazo == 'vencidos' %}aria-current="true"{% endif %}>
+                <span>Vencidos</span>
+                <strong>{{ resumen.vencidos }}</strong>
+            </a>
+            <a class="tarjeta-hoy" href="{{ url_for('inicio', plazo='hoy') }}"
+               {% if plazo == 'hoy' %}aria-current="true"{% endif %}>
+                <span>Para hoy</span>
+                <strong>{{ resumen.para_hoy }}</strong>
+            </a>
+            <a class="tarjeta-entregada" href="{{ url_for('inicio', estado='entregado') }}"
+               {% if estado == 'entregado' and not plazo %}aria-current="true"{% endif %}>
+                <span>Entregados</span>
+                <strong>{{ resumen.entregados }}</strong>
+            </a>
+        </nav>
+
         {% if error %}
             <p class="alert" role="alert">{{ error }}</p>
         {% endif %}
@@ -20,10 +43,13 @@
         <section class="card" aria-labelledby="titulo-formulario">
             {% set solo_precios = pedido and pedido.estado == 'entregado' %}
             <h2 id="titulo-formulario">{{ ('Completar precios del pedido #' if solo_precios else 'Editar pedido #') ~ pedido.id if pedido else 'Nuevo pedido' }}</h2>
+
             <form class="order-form" method="post"
                   action="{{ url_for('guardar', pedido_id=pedido.id) if pedido else url_for('guardar') }}">
                 <input type="hidden" name="csrf" value="{{ token_formulario() }}">
                 <input type="hidden" name="estado" value="{{ estado }}">
+                <input type="hidden" name="plazo" value="{{ plazo }}">
+
                 <label>Artículo
                     <input name="articulo" maxlength="120" placeholder="Ej. Cuadernos cuadriculados"
                            value="{{ datos.get('articulo', '') }}" {% if solo_precios %}readonly{% else %}required{% endif %}>
@@ -33,7 +59,8 @@
                            value="{{ datos.get('cantidad', '') }}" {% if solo_precios %}readonly{% else %}required{% endif %}>
                 </label>
                 <label>Fecha de entrega
-                    <input type="date" name="fecha_entrega" value="{{ datos.get('fecha_entrega', '') }}" {% if solo_precios %}readonly{% else %}required{% endif %}>
+                    <input type="date" name="fecha_entrega" value="{{ datos.get('fecha_entrega', '') }}"
+                           {% if solo_precios %}readonly{% else %}required{% endif %}>
                 </label>
                 <label>Costo unitario (COP)
                     <input type="number" name="costo_unitario" min="0" max="{{ cantidad_maxima }}" step="1"
@@ -43,10 +70,11 @@
                     <input type="number" name="precio_unitario" min="0" max="{{ cantidad_maxima }}" step="1"
                            value="{{ datos.precio_unitario if datos.precio_unitario is defined and datos.precio_unitario is not none else '' }}" required>
                 </label>
+
                 <div class="actions form-actions">
                     <button type="submit">{{ 'Guardar cambios' if pedido else 'Registrar pedido' }}</button>
                     {% if pedido %}
-                        <a class="secondary" href="{{ url_for('inicio', estado=estado) }}">Cancelar</a>
+                        <a class="secondary" href="{{ url_for('inicio', estado=estado, plazo=plazo or none) }}">Cancelar</a>
                     {% endif %}
                 </div>
             </form>
@@ -55,6 +83,10 @@
         <section class="card" aria-labelledby="titulo-listado">
             <div class="list-header">
                 <h2 id="titulo-listado">Pedidos registrados</h2>
+                {% if estado or plazo %}
+                    <a href="{{ url_for('inicio') }}">Ver todos los pedidos</a>
+                {% endif %}
+
                 <form class="filter" method="get" action="{{ url_for('inicio') }}">
                     <label for="estado">Estado</label>
                     <select name="estado" id="estado">
@@ -67,55 +99,57 @@
             </div>
 
             {% if pedidos %}
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Listado de pedidos">
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">N.º</th>
-                            <th scope="col">Artículo</th>
-                            <th scope="col">Cantidad</th>
-                            <th scope="col">Entrega</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {% for fila in pedidos %}
-                        <tr>
-                            <td>{{ fila.id }}</td>
-                            <td class="article">{{ fila.articulo }}</td>
-                            <td>{{ fila.cantidad }}</td>
-                            <td>{{ fila.fecha_entrega|fecha_local }}</td>
-                            <td><span class="status {{ fila.estado }}">{{ fila.estado|capitalize }}</span></td>
-                            <td>
-                            {% if fila.estado == 'pendiente' %}
-                                <div class="actions">
-                                    <a href="{{ url_for('guardar', pedido_id=fila.id, estado=estado) }}">Editar</a>
-                                    <form method="post" action="{{ url_for('entregar', pedido_id=fila.id) }}">
-                                        <input type="hidden" name="csrf" value="{{ token_formulario() }}">
-                                        <input type="hidden" name="estado" value="{{ estado }}">
-                                        <button class="secondary" type="submit">Entregar</button>
-                                    </form>
-                                    <form method="post" action="{{ url_for('eliminar', pedido_id=fila.id) }}"
-                                          onsubmit="return confirm('¿Eliminar este pedido pendiente?');">
-                                        <input type="hidden" name="csrf" value="{{ token_formulario() }}">
-                                        <input type="hidden" name="estado" value="{{ estado }}">
-                                        <button class="danger" type="submit">Eliminar</button>
-                                    </form>
-                                </div>
-                            {% elif fila.costo_unitario is none or fila.precio_unitario is none %}
-                                <a href="{{ url_for('guardar', pedido_id=fila.id, estado=estado) }}">Completar precios</a>
-                            {% else %}
-                                <span aria-label="Sin acciones">—</span>
-                            {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Listado de pedidos">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">N.º</th>
+                                <th scope="col">Artículo</th>
+                                <th scope="col">Cantidad</th>
+                                <th scope="col">Entrega</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fila in pedidos %}
+                                <tr>
+                                    <td>{{ fila.id }}</td>
+                                    <td class="article">{{ fila.articulo }}</td>
+                                    <td>{{ fila.cantidad }}</td>
+                                    <td>{{ fila.fecha_entrega|fecha_local }}</td>
+                                    <td><span class="status {{ fila.estado }}">{{ fila.estado|capitalize }}</span></td>
+                                    <td>
+                                        {% if fila.estado == 'pendiente' %}
+                                            <div class="actions">
+                                                <a href="{{ url_for('guardar', pedido_id=fila.id, estado=estado, plazo=plazo or none) }}">Editar</a>
+                                                <form method="post" action="{{ url_for('entregar', pedido_id=fila.id) }}">
+                                                    <input type="hidden" name="csrf" value="{{ token_formulario() }}">
+                                                    <input type="hidden" name="estado" value="{{ estado }}">
+                                                    <input type="hidden" name="plazo" value="{{ plazo }}">
+                                                    <button class="secondary" type="submit">Entregar</button>
+                                                </form>
+                                                <form method="post" action="{{ url_for('eliminar', pedido_id=fila.id) }}"
+                                                      onsubmit="return confirm('¿Eliminar este pedido pendiente?');">
+                                                    <input type="hidden" name="csrf" value="{{ token_formulario() }}">
+                                                    <input type="hidden" name="estado" value="{{ estado }}">
+                                                    <input type="hidden" name="plazo" value="{{ plazo }}">
+                                                    <button class="danger" type="submit">Eliminar</button>
+                                                </form>
+                                            </div>
+                                        {% elif fila.costo_unitario is none or fila.precio_unitario is none %}
+                                            <a href="{{ url_for('guardar', pedido_id=fila.id, estado=estado, plazo=plazo or none) }}">Completar precios</a>
+                                        {% else %}
+                                            <span aria-label="Sin acciones">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% else %}
-                <p class="empty">No hay pedidos {{ estado ~ 's' if estado else 'registrados' }}.</p>
+                <p class="empty">{{ 'No hay pedidos con este filtro.' if plazo or estado else 'No hay pedidos registrados.' }}</p>
             {% endif %}
         </section>
     </main>
