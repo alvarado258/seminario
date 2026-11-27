@@ -1,0 +1,22 @@
+name: Verificación de Pedidos por encargo
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt -r requirements-revision.txt
+      - name: Revisar estilo y errores estáticos
+        run: python -m ruff check .
+      - name: Ejecutar las pruebas
+        run: python -m pytest -q
+      - name: Comprobar respaldo y recuperación
+        run: python -m scripts.verificar_operacion

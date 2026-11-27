@@ -1,6 +1,6 @@
 # Informe de revisión de código y seguridad
 
-Pedidos por encargo · Juan David Alvarado Cuéllar · 2026-11-26
+Pedidos por encargo · 2026-11-26
 Base revisada: `19f9aa8` · Rama: `semana6/revision-seguridad`
 
 ## 1. Herramientas y criterios

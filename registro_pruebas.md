@@ -1,7 +1,6 @@
 # Registro de pruebas unitarias
 
 **Proyecto** · Pedidos por encargo
-**Estudiante** · Juan David Alvarado Cuéllar
 **Fecha** · 2026-11-26
 **Base** · `c708b16`, entrega de Semana 6
 

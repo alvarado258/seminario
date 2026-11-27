@@ -1,0 +1,10 @@
+Verificación local del workflow
+Commit de código y workflow verificado: f3442df7a097ee1c824f1622ebb573a86a05cbbc
+Python 3.13.5
+No broken requirements found.
+All checks passed!
+...............................................................          [100%]
+63 passed in 3.30s
+SQLite integrity_check: ok
+Restauración: ID, estado y fecha conservados.
+CSV restaurado: ventas 7000 COP, costos 4000 COP, ganancia bruta 3000 COP.
