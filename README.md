@@ -114,3 +114,16 @@ Codex apoyó la segunda revisión, las correcciones y la documentación. [revisi
 ## 8. Autor y licencia
 
 Juan David Alvarado Cuéllar. Proyecto académico del Seminario de IA aplicada al ciclo de vida del software. No se ha declarado una licencia de distribución.
+
+## Entrega final del seminario
+
+La aplicación gestiona pedidos y reportes en un equipo, con Flask y SQLite. Para una instalación nueva en Windows, sigue la [guía de despliegue](docs/06-despliegue.md). Para verificar cambios desde la raíz del repositorio:
+
+```powershell
+python -m pip install -r requirements.txt -r requirements-revision.txt
+python -m ruff check .
+python -m pytest -q
+python -m scripts.verificar_operacion
+```
+
+[Documentos por módulo](docs/README.md) · [Bitácora de IA](bitacora_ia.md) · [Pipeline en GitHub Actions](https://github.com/alvarado258/seminario/actions)
