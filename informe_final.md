@@ -1,7 +1,7 @@
 ---
 title: "Informe final del proyecto integrador"
 subtitle: "Pedidos por Encargo"
-date: "26 de noviembre de 2026"
+date: "27 de noviembre de 2026"
 lang: es
 geometry: [letterpaper, top=0.83in, bottom=0.83in, left=0.92in, right=0.92in]
 fontsize: 11pt
@@ -20,7 +20,7 @@ Pedidos por Encargo es una aplicación web local para registrar pedidos, consult
 
 ## 2. Problema y usuario
 
-El usuario previsto es el responsable de una tienda pequeña que recibe encargos, corrige fechas y confirma entregas. La propuesta parte de una situación por validar: cuando las anotaciones quedan repartidas, resulta difícil saber qué preparar y reconstruir la ganancia de los pedidos entregados. El proyecto reúne esas operaciones en un listado que filtra por estado. El alcance incluye acceso con cuenta y exportación CSV desde un equipo. [Propuesta].
+El usuario previsto es el responsable de una tienda pequeña que recibe encargos, corrige fechas y confirma entregas. La propuesta parte de una situación por validar: cuando las anotaciones quedan repartidas, resulta difícil saber qué preparar y reconstruir la ganancia de los pedidos entregados. El proyecto reúne esas operaciones en un listado que filtra por estado y plazo. El alcance incluye acceso con cuenta y exportación CSV desde un equipo. [Propuesta].
 
 La solicitud de agregar acceso y reportes surgió en la conversación del proyecto. Sirve como trazabilidad provisional para formular ocho historias. La entrevista aún no se realizó. El guion prevé confirmar cómo se registran pedidos, quién necesita acceso y qué espera ver la tienda al consultar ganancias y productos. Los criterios y la priorización siguen sujetos a esa validación. [Requisitos] · [Prompts de requisitos].
 
@@ -74,12 +74,12 @@ Una historia requería un origen trazable y un resultado observable. Una decisi�
 |---|---|---|
 | HU-01. Ingresar al sistema | Implementada. Una clave inválida devuelve 401. Los reportes requieren sesión. | [Acceso y reportes] |
 | HU-02. Registrar un pedido | Implementada. Un pedido válido inicia Pendiente. La cantidad cero se rechaza. | [Prueba de HU-02] |
-| HU-03. Consultar por estado | Implementada. El listado filtra por estado. | [Filtro de pedidos] |
+| HU-03. Consultar por estado | Implementada. Las tarjetas filtran pendientes, vencidos, entregas de hoy y entregados. | [Filtro de pedidos] |
 | HU-06. Marcar como entregado | Implementada. La transición solo aplica a pendientes. | [Ruta de entrega] |
 
-También se implementaron la edición y eliminación de pendientes y las descargas de productos y ganancias. El reporte de productos agrupa las unidades por nombre de artículo. La ganancia bruta incluye las entregas con precios completos. [Código de reportes] · [Acceso y reportes].
+La actualización del panel está en el [Commit de tarjetas]. También se implementaron la edición y eliminación de pendientes y las descargas de productos y ganancias. El reporte de productos agrupa las unidades por nombre de artículo. La ganancia bruta incluye las entregas con precios completos. [Código de reportes] · [Acceso y reportes].
 
-**Pruebas y pipeline.** La ejecución local registró Ruff en verde, 63 pruebas aprobadas y una recuperación que conservó el pedido y reprodujo 3.000 COP de ganancia bruta. Cuarenta casos cubren validación de pedidos, importes y agregación. El workflow ejecuta esos controles en GitHub Actions al publicar el incremento. El resultado remoto se consulta en la pestaña Actions. [Ejecución local] · [Workflow] · [GitHub Actions].
+**Pruebas y pipeline.** La ejecución local registró Ruff en verde, 63 pruebas aprobadas y una recuperación que conservó el pedido y reprodujo 3.000 COP de ganancia bruta. Cuarenta casos cubren validación de pedidos, importes y agregación. Repetí esos controles sobre la versión con tarjetas. La publicación del workflow y la primera corrida remota quedan pendientes de confirmación. [Verificación de tarjetas] · [Workflow] · [GitHub Actions].
 
 **Pendientes.** Falta la entrevista y la aceptación con una tienda. El respaldo se ensayó con datos sintéticos. Las copias programadas y el acceso desde varias cajas quedan para una etapa posterior, si se confirma esa necesidad. [Requisitos] · [Operación].
 
@@ -140,8 +140,8 @@ En otro proyecto entrevistaría primero al usuario, acordaría un ejemplo de ace
 [Commit de CI]: https://github.com/alvarado258/seminario/commit/f3442df
 [Código de reportes]: https://github.com/alvarado258/seminario/blob/main/informes.py
 [Acceso y reportes]: https://github.com/alvarado258/seminario/blob/main/tests/test_acceso_reportes.py
-[Filtro de pedidos]: https://github.com/alvarado258/seminario/blob/main/app.py#L65-L92
-[Ruta de entrega]: https://github.com/alvarado258/seminario/blob/main/app.py#L141-L151
+[Filtro de pedidos]: https://github.com/alvarado258/seminario/blob/main/app.py#L73-L125
+[Ruta de entrega]: https://github.com/alvarado258/seminario/blob/main/app.py#L174
 [Workflow]: https://github.com/alvarado258/seminario/blob/main/.github/workflows/ci.yml
 [GitHub Actions]: https://github.com/alvarado258/seminario/actions
 [Acceso]: https://github.com/alvarado258/seminario/blob/main/auth.py
@@ -151,3 +151,5 @@ En otro proyecto entrevistaría primero al usuario, acordaría un ejemplo de ace
 [Ley 1581 de 2012]: https://www.cancilleria.gov.co/sites/default/files/Normograma/docs/ley_1581_2012.htm
 [Índice por módulo]: https://github.com/alvarado258/seminario/blob/main/docs/README.md
 [Pruebas automatizadas]: https://github.com/alvarado258/seminario/tree/main/tests
+[Commit de tarjetas]: https://github.com/alvarado258/seminario/commit/f5e694704b111627a76693daa07444c4f0902bca
+[Verificación de tarjetas]: https://github.com/alvarado258/seminario/blob/main/docs/evidencias/verificacion-tarjetas.txt

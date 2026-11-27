@@ -1,0 +1,10 @@
+Verificación local del incremento de tarjetas y del flujo de CI integrado
+Código de la aplicación publicado en f5e694704b111627a76693daa07444c4f0902bca
+Python 3.13.5
+No broken requirements found.
+All checks passed!
+...............................................................          [100%]
+63 passed in 3.56s
+SQLite integrity_check: ok
+Restauración: ID, estado y fecha conservados.
+CSV restaurado: ventas 7000 COP, costos 4000 COP, ganancia bruta 3000 COP.

@@ -179,3 +179,11 @@ de validar. Ese cambio hizo pasar la prueba sin editarla.
 - **Decisión.** Se usó Codex para organizar el borrador, elaborar las diapositivas y preparar preguntas de práctica. Las afirmaciones se cotejaron con los documentos y el historial. Se mantuvieron explícitas la falta de entrevista y la necesidad de verificar la corrida remota.
 - **Verificación.** Se contrastaron los cuatro casos del informe con las bitácoras y los commits. Se usaron salidas de ejecución sin datos de clientes. La autoría puede identificarse en el envío del aula virtual.
 - **Evidencia.** [Informe integrador](informe_final.md) · [Guion de ensayo](docs/guion-sustentacion.md).
+
+### 4. Mejorar la consulta con tarjetas interactivas
+
+- **Fecha y herramienta.** 27 de noviembre de 2026. Codex.
+- **Solicitud.** Mejorar la visualización y permitir filtrar al pulsar Pendientes, Vencidos, Para hoy o Entregados.
+- **Decisión.** Se integraron los filtros en Flask y se enlazaron desde la plantilla. La persona responsable aplicó los cambios en VS Code y publicó el incremento.
+- **Verificación.** La prueba manual registró HTTP 200 para los cuatro filtros y el regreso al listado general. En la copia integrada pasaron Ruff, las 63 pruebas y el ejercicio de recuperación. HTTP 200 confirma que las páginas cargaron. El registro de la corrida remota se consulta en Actions.
+- **Evidencia.** [Commit del panel](https://github.com/alvarado258/seminario/commit/f5e694704b111627a76693daa07444c4f0902bca) · [Verificación local](docs/evidencias/verificacion-tarjetas.txt).
